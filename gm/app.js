@@ -687,7 +687,7 @@ function renderNpcs() {
         <div class="panel" style="background:var(--panel2)"><div class="row"><h3 style="margin:0">Stats & powers</h3><span class="spacer"></span><button class="small" data-act="npclink" data-id="${n.id}">${m ? 'Change stat block' : 'Link a stat block'}</button>${m ? `<button class="small" data-act="npcunlink" data-id="${n.id}">Unlink</button>` : ''}<button class="small" data-act="npcpow" data-id="${n.id}">+ Power</button></div>
           ${(n.powers || []).length ? `<div class="chips" style="margin-top:8px">${n.powers.map((pid, i) => `<span class="chip" data-act="powinfo" data-id="${pid}">${esc(D.powers[pid]?.n || '?')} <span class="muted small">${D.powers[pid]?.l ? 'L' + D.powers[pid].l : 'at-will'}</span> <a href="#" data-act="npcrmpow" data-id="${n.id}" data-i="${i}">✕</a></span>`).join('')}</div>` : ''}
           ${m ? `<details class="card" style="margin-top:8px"><summary><span class="t">${esc(m.n)}</span><span class="muted small">CR ${fmtCR(m.cr)} · AC ${m.ac} · HP ${m.hp}</span></summary><div class="body">${statBlock(m)}</div></details>` : '<p class="muted small">Link an enemy from the library to give this NPC its stats, actions and powers. It keeps the NPC’s name in battle.</p>'}</div>
-        <div class="row" style="margin-top:8px"><span class="spacer"></span><button class="small" data-act="npcbattle" data-id="${n.id}">+ Battle</button><button class="small danger" data-act="rmnpc" data-id="${n.id}">Delete NPC</button></div></div></details>`;
+        <div class="row" style="margin-top:8px"><span class="spacer"></span>${liveOn() ? `<button class="small share" data-act="sharenpc" data-id="${n.id}">📤 Share with players</button>` : ''}<button class="small" data-act="npcbattle" data-id="${n.id}">+ Battle</button><button class="small danger" data-act="rmnpc" data-id="${n.id}">Delete NPC</button></div></div></details>`;
   }).join('');
   return `<div class="row" style="margin-bottom:10px"><h2 style="margin:0">NPCs</h2><span class="spacer"></span><button class="primary" data-act="addnpc">+ New NPC</button></div>
     <div class="row" style="margin-bottom:10px"><input id="npcq" placeholder="Search NPCs…" value="${esc(store.npcQ || '')}" style="flex:1;min-width:160px">
@@ -718,7 +718,7 @@ function renderShops() {
         return `<tr><td>${it ? `<a href="#" data-act="iteminfo" data-id="${x.id}">${esc(it.n)}</a>` : esc(x.name)}</td><td class="opt">${it ? `<span class="tag" style="color:${RAR_COLOR[it.r]};border-color:${RAR_COLOR[it.r]}">${cap(it.r)}</span>` : ''}</td><td class="opt small muted">${esc(it ? ITEM_CAT[it.c] || it.c : 'Custom')}</td>
         <td><input type="number" data-shopi="${s.id}|${i}|price" value="${x.price}" style="width:90px"></td><td><input type="number" data-shopi="${s.id}|${i}|qty" value="${x.qty}" style="width:60px"></td>
         <td><button class="small" data-act="shopsell" data-id="${s.id}" data-i="${i}" title="Sell one">Sell 1</button><button class="small danger" data-act="shoprm" data-id="${s.id}" data-i="${i}">✕</button></td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Empty shelves.</td></tr>'}</table>
-      <div class="row" style="margin-top:8px"><span class="spacer"></span><button class="small danger" data-act="rmshop" data-id="${s.id}">Delete shop</button></div></div></details>`; }).join('')}
+      <div class="row" style="margin-top:8px">${liveOn() ? `<button class="small share" data-act="shareshop" data-id="${s.id}">📤 Share with players</button>` : ''}<span class="spacer"></span><button class="small danger" data-act="rmshop" data-id="${s.id}">Delete shop</button></div></div></details>`; }).join('')}
   <datalist id="shopKinds">${['General store', 'Weapon shop', 'Armorer', 'Droid shop', 'Medical supplies', 'Tech parts', 'Black market', 'Starship parts', 'Cantina'].map(k => `<option value="${k}">`).join('')}</datalist>
   <datalist id="npcNames">${store.npcs.map(n => `<option value="${esc(n.name)}">`).join('')}</datalist>`;
 }
@@ -788,7 +788,7 @@ function renderLibrary() {
     ${cfg.filters.map(([l, fn, cmp], fi) => { const vals = [...new Set(all.map(fn).filter(v => v !== '' && v != null))].sort(cmp || ((a, b) => String(a).localeCompare(String(b)))); return `<select data-libf="${fi}">${opts(vals.map(v => [v, v]), fs[fi], l + ': all')}</select>`; }).join('')}
     <span class="muted small">${count} found${count > 300 ? ', showing 300' : ''}</span></div>
   <div class="scroll"><table class="lib"><tr>${cfg.cols.map(([l, , , , cls], i) => `<th class="${cls || ''}" data-libsort="${i}">${l}${i === si ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>
-    ${list.map(x => `<tr class="lr ${store.libOpen === x.id ? 'open' : ''}" data-libopen="${x.id}">${cfg.cols.map(([, fn, , , cls]) => `<td class="${cls || ''}">${fn(x)}</td>`).join('')}</tr>${store.libOpen === x.id ? `<tr class="ld"><td colspan="${cfg.cols.length}">${cfg.detail(x)}</td></tr>` : ''}`).join('')}</table></div>`;
+    ${list.map(x => `<tr class="lr ${store.libOpen === x.id ? 'open' : ''}" data-libopen="${x.id}">${cfg.cols.map(([, fn, , , cls]) => `<td class="${cls || ''}">${fn(x)}</td>`).join('')}</tr>${store.libOpen === x.id ? `<tr class="ld"><td colspan="${cfg.cols.length}">${liveOn() ? `<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="small share" data-act="sharelib" data-k="${k}" data-id="${x.id}">📤 Share with players</button></div>` : ''}${cfg.detail(x)}</td></tr>` : ''}`).join('')}</table></div>`;
 }
 
 /* ---------------- DICE ---------------- */
@@ -1049,8 +1049,8 @@ function act(a, el) {
     case 'powinfo': { const p = D.powers[d.id]; if (p) modal(`<h2>${esc(p.n)}</h2><p class="muted small">${cap(p.k)} power · ${p.l ? 'Level ' + p.l : 'At-will'} · ${esc(p.at || '')}${p.rg ? ' · ' + esc(p.rg) : ''}${p.du ? ' · ' + esc(p.du) : ''}</p>${p.d}`); return; }
     case 'iteminfo': { const it = D.items[d.id]; if (it) modal(`<h2>${esc(it.n)}</h2><p><span class="tag" style="color:${RAR_COLOR[it.r]};border-color:${RAR_COLOR[it.r]}">${cap(it.r)}</span><span class="muted small">${esc(ITEM_CAT[it.c] || it.c)}${it.cost ? ' · ' + fmtN(it.cost) + ' cr' : ''}${it.wt ? ' · ' + it.wt + ' lb' : ''}</span></p>${it.d || ''}`); return; }
     /* rewards */
-    case 'awardxp': { const r = store.reward; const tot = r.enemies.filter(e => e.count).reduce((s, e) => s + (+e.xp || 0), 0); const sh = Math.floor(tot / Math.max(1, r.pcs.length)); r.pcs.forEach(id => { const p = P(id); if (p) p.xp = (+p.xp || 0) + sh; }); r.awarded = sh; toast(`Awarded ${fmtN(sh)} XP each`); return commit(); }
-    case 'unaward': { const r = store.reward; r.pcs.forEach(id => { const p = P(id); if (p) p.xp = Math.max(0, (+p.xp || 0) - (+r.awarded || 0)); }); r.awarded = false; return commit(); }
+    case 'awardxp': { const r = store.reward; const tot = r.enemies.filter(e => e.count).reduce((s, e) => s + (+e.xp || 0), 0); const sh = Math.floor(tot / Math.max(1, r.pcs.length)); r.pcs.forEach(id => { const p = P(id); if (p) { p.xp = (+p.xp || 0) + sh; liveGive(p, { xp: sh }); } }); r.awarded = sh; toast(`Awarded ${fmtN(sh)} XP each${liveSentNote(r.pcs)}`); return commit(); }
+    case 'unaward': { const r = store.reward; r.pcs.forEach(id => { const p = P(id); if (p) { p.xp = Math.max(0, (+p.xp || 0) - (+r.awarded || 0)); liveGive(p, { xp: -(+r.awarded || 0) }); } }); r.awarded = false; return commit(); }
     case 'rolldrop': { const r = store.reward; const e = r.enemies.find(x => x.id === d.e); const t = lootTable(M(d.mid)).find(x => x.id === d.t); r.rolled[d.e + ':' + d.t] = rollEntry(t, e.name, true); return commit(); }
     case 'rollalldrops': { const r = store.reward; let n = 0; r.enemies.filter(e => e.count && e.mid).forEach(e => lootTable(M(e.mid)).forEach(t => { const k = e.id + ':' + t.id; if (!r.rolled[k]) { r.rolled[k] = rollEntry(t, e.name, false); n++; } })); toast(n ? `Rolled ${n} drops` : 'Everything is already rolled'); return commit(); }
     case 'editloot': return lootEditor(d.mid);
@@ -1065,8 +1065,8 @@ function act(a, el) {
     case 'randloot': return modal(`<h2>Random item</h2><p class="muted small">Pick a rarity and the app rolls a random item of that rarity.</p><div class="chips">${RARITY.map(r => `<span class="chip" style="border-color:${RAR_COLOR[r]}" data-act="dorandloot" data-r="${r}">${cap(r)}</span>`).join('')}</div>`);
     case 'dorandloot': { const pick = randomItem([d.r]); if (!pick) return; store.reward.loot.push({ id: uid(), itemId: pick[0], qty: 1, text: pick[1].n, src: 'Random ' + d.r, to: '' }); closeModal(); toast(`Rolled: ${pick[1].n}`); return commit(); }
     case 'rmloot': store.reward.loot = store.reward.loot.filter(l => l.id !== d.id); return commit();
-    case 'splitcredits': { const r = store.reward; const cr = r.loot.filter(l => !l.miss && l.credits).reduce((s, l) => s + l.credits, 0); const each = Math.floor(cr / r.pcs.length); r.pcs.forEach(id => { const p = P(id); if (p) p.credits = (+p.credits || 0) + each; }); r.creditsSplit = true; toast(`${fmtN(each)} credits each`); return commit(); }
-    case 'giveloot': { const r = store.reward; let n = 0; r.loot.filter(l => l.to && !l.given && !l.credits).forEach(l => { const p = P(l.to); if (p) { (p.loot ||= []).push(l.text); l.given = true; n++; } }); toast(n ? `Gave ${n} items` : 'Choose who gets each item first'); return commit(); }
+    case 'splitcredits': { const r = store.reward; const cr = r.loot.filter(l => !l.miss && l.credits).reduce((s, l) => s + l.credits, 0); const each = Math.floor(cr / r.pcs.length); r.pcs.forEach(id => { const p = P(id); if (p) { p.credits = (+p.credits || 0) + each; liveGive(p, { credits: each }); } }); r.creditsSplit = true; toast(`${fmtN(each)} credits each${liveSentNote(r.pcs)}`); return commit(); }
+    case 'giveloot': { const r = store.reward; let n = 0; r.loot.filter(l => l.to && !l.given && !l.credits).forEach(l => { const p = P(l.to); if (p) { (p.loot ||= []).push(l.text); liveGive(p, { items: [{ id: l.itemId || '', qty: +l.qty || 1, name: l.text }] }); l.given = true; n++; } }); toast(n ? `Gave ${n} items` : 'Choose who gets each item first'); return commit(); }
     case 'copyreward': { const r = store.reward; const tot = r.enemies.filter(e => e.count).reduce((s, e) => s + (+e.xp || 0), 0);
       const txt = `${r.name} (${r.date})\nXP: ${fmtN(tot)} total, ${fmtN(Math.floor(tot / Math.max(1, r.pcs.length)))} each for ${r.pcs.map(id => P(id)?.name).join(', ')}\nLoot:\n${r.loot.filter(l => !l.miss).map(l => '- ' + l.text + (l.to ? ` (${P(l.to)?.name})` : '')).join('\n') || '- none'}`; return copyText(txt, 'Summary copied'); }
     case 'donereward': archiveReward(); return commit();
@@ -1130,7 +1130,7 @@ render();
 store.live ||= { code: '', on: false, secret: false, showHp: false };
 store.tableLog ||= [];
 const LIVE = { clients: new Map(), status: 'off', detail: '', stTimer: null, pendingRender: false };
-const liveOn = () => !!window.Net && Net.role === 'host';
+function liveOn() { return !!window.Net && Net.role === 'host'; }
 const connOfPlayer = pid => { for (const [id, c] of LIVE.clients) if (c.pid === pid) return id; return null; };
 function liveStart() {
   if (!window.Net || !Net.supported()) return toast('This browser can’t host a live game');
@@ -1158,6 +1158,8 @@ function liveData(m, id) {
   const cl = LIVE.clients.get(id) || {}; LIVE.clients.set(id, cl);
   if (m.t === 'hello' && m.char) {
     const [p, isNew] = liveLinkPlayer(m.char); cl.pid = p.id; cl.name = p.name;
+    if (p.pending) { const g = p.pending; p.pending = null; p.xp = (+p.xp || 0) + (g.xp || 0); p.credits = (+p.credits || 0) + (g.credits || 0); Net.send({ t: 'give', ...g }, id); }
+    if (store.live.lastShare) Net.send({ t: 'share', s: store.live.lastShare }, id);
     toast(`${p.name} joined the game${isNew ? ' (added to Players)' : ''}`); liveChrome(); save(); liveRender(); liveSendState(true); liveRefreshModal(); return;
   }
   const p = cl.pid && P(cl.pid);
@@ -1236,3 +1238,58 @@ document.addEventListener('click', e => {
   liveChrome();
   if (store.live.on && window.Net) liveStart();
 })();
+
+/* ---- rewards to players, GM Share ---- */
+function liveGive(p, g) {
+  if (!p || !p.srcId) return;
+  const id = liveOn() && connOfPlayer(p.id);
+  if (id) return Net.send({ t: 'give', ...g, from: store.reward?.name || '' }, id);
+  const q = p.pending ||= { xp: 0, credits: 0, items: [] };
+  q.xp += g.xp || 0; q.credits += g.credits || 0; q.items.push(...(g.items || []));
+}
+function liveSentNote(pids) {
+  const linked = pids.map(P).filter(p => p && p.srcId); if (!linked.length) return '';
+  const on = linked.filter(p => liveOn() && connOfPlayer(p.id)).length; const off = linked.length - on;
+  return (on ? ` · sent to ${on} tracker${on === 1 ? '' : 's'}` : '') + (off ? ` · ${off} will get it when they rejoin` : '');
+}
+function liveShare(kind, title, html) {
+  if (!liveOn()) return toast('Host a game first');
+  const s = { kind, title, html, at: Date.now() }; store.live.lastShare = s; save();
+  Net.send({ t: 'share', s }); const n = [...LIVE.clients.values()].filter(c => c.pid).length;
+  toast(`Shared “${title}” with ${n} player${n === 1 ? '' : 's'}`);
+}
+function shareShopHtml(s) {
+  const rows = [...s.items].sort((a, b) => (a.name || D.items[a.id]?.n || '').localeCompare(b.name || D.items[b.id]?.n || ''));
+  return `<p class="muted">${esc([s.kind, s.owner && 'Run by ' + s.owner, s.location].filter(Boolean).join(' · '))}</p>${s.notes ? `<p>${esc(s.notes)}</p>` : ''}
+    ${rows.map(x => { const it = D.items[x.id]; return `<details class="card"><summary><span class="t">${esc(it ? it.n : x.name)}</span>${it ? `<span class="tag" style="color:${RAR_COLOR[it.r]};border-color:${RAR_COLOR[it.r]}">${cap(it.r)}</span><span class="muted small">${esc(ITEM_CAT[it.c] || it.c)}</span>` : ''}<span class="spacer"></span><b class="credits">${fmtN(x.price)} cr</b><span class="muted small">× ${x.qty}</span></summary><div class="body">${it?.d || '<p class="muted">No description.</p>'}</div></details>`; }).join('') || '<p class="muted">The shelves are empty.</p>'}`;
+}
+const NPC_SHARE = [['species', 'Species'], ['alignment', 'Alignment'], ['role', 'Role'], ['faction', 'Faction'], ['location', 'Location'], ['age', 'Age'], ['appearance', 'Appearance'], ['personality', 'Personality'], ['backstory', 'Backstory'], ['motive', 'Goals & motives']];
+function shareNpcModal(nid) {
+  const n = store.npcs.find(x => x.id === nid); const def = ['species', 'alignment', 'role', 'faction', 'location', 'appearance', 'personality'];
+  modal(`<h2>Share ${esc(n.name)}</h2><p class="muted small">Pick what your players get to see. Secrets and your notes are never sent.</p>
+    <div class="row">${NPC_SHARE.filter(([k]) => n[k]).map(([k, l]) => `<label class="small"><input type="checkbox" class="npcsh" value="${k}" ${def.includes(k) ? 'checked' : ''}> ${l}</label>`).join('') || '<span class="muted small">Only the name is filled in.</span>'}
+    ${n.mid && M(n.mid) ? '<label class="small"><input type="checkbox" class="npcsh" value="_stats"> Stat block</label>' : ''}${(n.powers || []).length ? '<label class="small"><input type="checkbox" class="npcsh" value="_powers"> Powers</label>' : ''}</div>
+    <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="primary" data-act="sharenpcgo" data-id="${nid}">📤 Share</button></div>`);
+}
+function shareNpcHtml(n, keys) {
+  return `<div class="npcgrid">${NPC_SHARE.filter(([k]) => keys.includes(k) && n[k] && !['appearance', 'personality', 'backstory', 'motive'].includes(k)).map(([k, l]) => `<div><span class="small muted">${l}</span><div>${esc(n[k])}</div></div>`).join('')}</div>
+    ${NPC_SHARE.filter(([k]) => keys.includes(k) && n[k] && ['appearance', 'personality', 'backstory', 'motive'].includes(k)).map(([k, l]) => `<h3>${l}</h3><p style="white-space:pre-wrap">${esc(n[k])}</p>`).join('')}
+    ${keys.includes('_powers') ? `<h3>Powers</h3>${n.powers.map(pid => D.powers[pid]).filter(Boolean).map(p => `<details class="card"><summary><span class="t">${esc(p.n)}</span><span class="tag">${p.l ? 'Level ' + p.l : 'At-will'}</span></summary><div class="body">${p.d}</div></details>`).join('')}` : ''}
+    ${keys.includes('_stats') && M(n.mid) ? statBlock(M(n.mid)) : ''}`;
+}
+function shareLibHtml(k, id) {
+  if (k === 'bestiary') return statBlock({ id, ...M(id) });
+  if (k === 'items') { const i = D.items[id]; return `<p><span class="tag" style="color:${RAR_COLOR[i.r]};border-color:${RAR_COLOR[i.r]}">${cap(i.r)}</span><span class="muted small">${esc(ITEM_CAT[i.c] || i.c)}${i.cost ? ' · ' + fmtN(i.cost) + ' cr' : ''}${i.wt ? ' · ' + i.wt + ' lb' : ''}</span></p>${i.d || ''}`; }
+  if (k === 'powers') { const p = D.powers[id]; return `<p class="small muted">${cap(p.k)} power · ${p.l ? 'Level ' + p.l : 'At-will'}${p.at ? ' · ' + esc(p.at) : ''}${p.rg ? ' · Range ' + esc(p.rg) : ''}${p.du ? ' · ' + esc(p.du) : ''}${p.conc ? ' · Concentration' : ''}</p>${p.d}`; }
+  if (k === 'species') return D.species[id].d;
+  if (k === 'conditions') return D.conditions[id].d;
+  return '';
+}
+const SHARE_KIND = { bestiary: 'Creature', items: 'Item', powers: 'Power', species: 'Species', conditions: 'Condition' };
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act, d = a.dataset;
+  if (k === 'shareshop') { const s = store.shops.find(x => x.id === d.id); liveShare('Shop', s.name, shareShopHtml(s)); }
+  else if (k === 'sharenpc') shareNpcModal(d.id);
+  else if (k === 'sharenpcgo') { const n = store.npcs.find(x => x.id === d.id); const keys = $$('.npcsh').filter(x => x.checked).map(x => x.value); liveShare('NPC', n.name, shareNpcHtml(n, keys)); closeModal(); }
+  else if (k === 'sharelib') { const src = { bestiary: D.monsters, items: D.items, powers: D.powers, species: D.species, conditions: D.conditions }[d.k][d.id]; liveShare(SHARE_KIND[d.k], src.n, shareLibHtml(d.k, d.id)); }
+});

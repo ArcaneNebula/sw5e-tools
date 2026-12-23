@@ -165,3 +165,4 @@ body.pview main{max-width:none;padding:24px}
 .gturn.now{background:#3a3214}.gturn.me{outline:1px solid var(--blue)}.gturn.down{opacity:.45}
 .gturn .gi{width:30px;text-align:center}
 @media(max-width:620px){.glast{display:none}}
+button.share{border-color:#2f4a6b;color:var(--blue)}

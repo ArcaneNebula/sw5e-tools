@@ -35,3 +35,7 @@ python3 gm/tools/build_gm_data.py sw5e/packs gm/data.js
 `net.js` links a GM Tracker (host) with player trackers (guests) peer to peer over WebRTC, using PeerJS (vendored in `vendor/`, MIT) and the free PeerJS cloud server for matchmaking only. The GM presses Host game and shares the room code; players press Join game. Players send their HP, AC, level and rolls; the GM sends the turn order, initiative requests, HP changes and the shared roll log. Nothing is stored online.
 
 For local testing, run a PeerServer and add `?peer=127.0.0.1:9000` to both app URLs.
+
+Rewards: Award XP, Split credits and Give loot also send a `give` message to each linked player (matched by `srcId`). Linked players who are offline get it queued on the GM side (`player.pending`) and delivered when they rejoin.
+
+GM Share: while hosting, shops, NPCs and Library entries have a 📤 Share button. The GM sends `{t:'share', s:{kind,title,html,at}}`; the player app sanitizes the HTML and shows it in the GM Share tab, which keeps only the latest share. NPC secrets and GM notes are never sent.

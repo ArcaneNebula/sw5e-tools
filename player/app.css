@@ -231,3 +231,13 @@ button.want.on{background:#3a3214;border-color:var(--accent)}
 .gturn.now{background:#3a3214}.gturn.me{outline:1px solid var(--blue)}.gturn.down{opacity:.45}
 .gturn .gi{width:30px;text-align:center}
 @media(max-width:620px){.glast{display:none}}
+
+/* ---------- GM share ---------- */
+.statblock{background:linear-gradient(180deg,#141c2a,#10161f);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:12px;padding:12px 14px}
+.sbhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sbname{font-size:22px;font-weight:800;color:var(--accent)}
+.slines{margin:8px 0 10px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.slines b{color:#ffb3b3}
+.sbsec{font-size:15px;font-weight:800;color:#ffb3b3;border-bottom:1px solid #5a2a2a;margin:14px 0 6px;padding-bottom:3px;text-transform:uppercase;letter-spacing:.06em}
+.panel.shared h3{font-size:14px;color:var(--accent);text-transform:none;letter-spacing:0;margin:14px 0 4px}
+.panel.shared .npcgrid>div{background:var(--panel2);border-radius:8px;padding:6px 8px}

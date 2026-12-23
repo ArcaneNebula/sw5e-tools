@@ -28,7 +28,7 @@ function renderLibrary() {
     ${cfg.filters.map(([l, fn, cmp], fi) => { const vals = [...new Set(all.map(fn).filter(v => v !== '' && v != null))].sort(cmp || ((a, b) => String(a).localeCompare(String(b)))); return `<select data-libf="${fi}">${opts(vals.map(v => [v, v]), fs[fi], l + ': all')}</select>`; }).join('')}
     <span class="muted small">${count} found${count > 300 ? ', showing 300' : ''}</span></div>
   <div class="scroll"><table class="lib"><tr>${cfg.cols.map(([l, , , , cls], i) => `<th class="${cls || ''}" data-libsort="${i}">${l}${i === si ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>
-    ${list.map(x => `<tr class="lr ${store.libOpen === x.id ? 'open' : ''}" data-libopen="${x.id}">${cfg.cols.map(([, fn, , , cls]) => `<td class="${cls || ''}">${fn(x)}</td>`).join('')}</tr>${store.libOpen === x.id ? `<tr class="ld"><td colspan="${cfg.cols.length}">${cfg.detail(x)}</td></tr>` : ''}`).join('')}</table></div>`;
+    ${list.map(x => `<tr class="lr ${store.libOpen === x.id ? 'open' : ''}" data-libopen="${x.id}">${cfg.cols.map(([, fn, , , cls]) => `<td class="${cls || ''}">${fn(x)}</td>`).join('')}</tr>${store.libOpen === x.id ? `<tr class="ld"><td colspan="${cfg.cols.length}">${liveOn() ? `<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="small share" data-act="sharelib" data-k="${k}" data-id="${x.id}">📤 Share with players</button></div>` : ''}${cfg.detail(x)}</td></tr>` : ''}`).join('')}</table></div>`;
 }
 
 /* ---------------- DICE ---------------- */

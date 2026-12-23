@@ -249,7 +249,7 @@ function render() {
   if (!c && store.tab === 'library') { v.innerHTML = renderLibrary(null); return; }
   if (!c) { v.innerHTML = `<div class="empty"><h2>Welcome!</h2><p>Make a character to get started. Everything saves in this browser automatically, and you can export a file to share it.</p><button class="primary" data-act="new">Create a character</button></div>`; return; }
   K = calc(c);
-  const fn = { sheet: renderSheet, actions: renderActions, features: renderFeatures, powers: renderPowers, inventory: renderInventory, levelup: renderLevelUp, library: renderLibrary, dice: renderDice, build: renderBuild, want: renderWant, description: renderDescription, notes: renderNotesTab, calc: renderCalc }[store.tab] || renderSheet;
+  const fn = { sheet: renderSheet, actions: renderActions, features: renderFeatures, powers: renderPowers, inventory: renderInventory, levelup: renderLevelUp, library: renderLibrary, dice: renderDice, build: renderBuild, want: renderWant, description: renderDescription, notes: renderNotesTab, calc: renderCalc, share: renderShare }[store.tab] || renderSheet;
   const lb = $('#tabs [data-tab=levelup]'); if (lb) lb.innerHTML = 'Level Up' + (canLevel(c, K) ? ' <span class="badge">!</span>' : pending(c, K).length ? ` <span class="badge soft">${pending(c, K).length}</span>` : '');
   const y = window.scrollY;
   v.innerHTML = fn(c, K);
@@ -1657,6 +1657,30 @@ function liveData(m) {
   else if (m.t === 'sethp') { const c = liveChar(); if (!c) return; const k = calc(c); const before = c.hp.cur ?? k.hpMax; c.hp.cur = Math.max(0, Math.min(k.hpMax, +m.hp)); c.hp.temp = +m.temp || 0; LIVE.lastSent = JSON.stringify(liveCharMsg()); if (c.hp.cur !== before) toast(`GM: HP ${before} → ${c.hp.cur}`); commit(); }
   else if (m.t === 'roll' && m.e) { store.tableLog.unshift(m.e); store.tableLog = store.tableLog.slice(0, 100); save(); toast(`${m.e.who}: ${m.e.label} = ${m.e.total}`); drawGamebar(); liveRefreshModal(); }
   else if (m.t === 'askinit') liveInitPrompt();
+  else if (m.t === 'give') liveReceiveGive(m);
+  else if (m.t === 'share' && m.s) { const isNew = !store.share || store.share.at !== m.s.at; store.share = { ...m.s, html: cleanHtml(m.s.html), seen: isNew ? store.tab === 'share' : store.share.seen }; save(); if (isNew) toast(`GM shared: ${m.s.title}`); drawGamebar(); if (store.tab === 'share') render(); }
+}
+function liveReceiveGive(m) {
+  const c = liveChar(); if (!c) return; const parts = [];
+  if (m.xp) { c.xp = Math.max(0, (+c.xp || 0) + m.xp); parts.push(`${m.xp > 0 ? '+' : ''}${m.xp.toLocaleString()} XP`); }
+  if (m.credits) { c.credits = Math.max(0, (+c.credits || 0) + m.credits); parts.push(`+${m.credits.toLocaleString()} credits`); }
+  (m.items || []).forEach(it => { if (it.id && D.items[it.id]) c.inv.push({ id: it.id, qty: +it.qty || 1, eq: false }); else c.inv.push({ id: '', name: it.name || 'Loot', wt: 0, note: 'From the GM', qty: +it.qty || 1, eq: false }); parts.push(it.name || D.items[it.id]?.n || 'an item'); });
+  if (!parts.length) return;
+  LIVE.lastSent = JSON.stringify(liveCharMsg()); commit();
+  const open = $('#giftList'); if (open && !$('#modal').classList.contains('hidden')) { open.insertAdjacentHTML('beforeend', '<br>' + parts.map(esc).join('<br>')); return; }
+  modal(`<h2>From the GM${m.from ? ': ' + esc(m.from) : ''}</h2><p id="giftList" style="font-size:18px">${parts.map(esc).join('<br>')}</p><p class="small muted">Added to ${esc(c.name)}.${m.xp > 0 && canLevel(c, calc(c)) ? ' You can level up! Open the Level Up tab.' : ''}</p><button class="primary" data-close>Nice</button>`);
+}
+function cleanHtml(h) {
+  const d = new DOMParser().parseFromString(String(h || ''), 'text/html');
+  d.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button,select,textarea,base,svg,math').forEach(e => e.remove());
+  d.body.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { const n = a.name.toLowerCase(); if (n.startsWith('on') || n.startsWith('data-') || (['href', 'src', 'xlink:href', 'action', 'formaction', 'srcset'].includes(n)) || (n === 'style' && /url\(|expression/i.test(a.value))) e.removeAttribute(a.name); }));
+  return d.body.innerHTML;
+}
+function renderShare() {
+  const s = store.share; if (s && !s.seen) { s.seen = true; save(); setTimeout(drawGamebar); }
+  if (!s) return `<h2>GM Share</h2><div class="empty">When your GM shares a shop, an NPC or anything from their library, it shows up here.</div>`;
+  const when = new Date(s.at); return `<div class="row" style="margin-bottom:10px"><h2 style="margin:0">${esc(s.title)}</h2><span class="tag">${esc(s.kind)}</span><span class="spacer"></span><span class="muted small">Shared by the GM ${when.toLocaleDateString()} ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>
+    <div class="panel shared">${s.html}</div><p class="small muted">This shows whatever the GM shared last.</p>`;
 }
 function liveInitPrompt() {
   const c = liveChar(); if (!c) return; const k = calc(c);
@@ -1679,6 +1703,7 @@ function drawGamebar() {
   let g = $('#gamebar'); if (!g) { g = document.createElement('div'); g.id = 'gamebar'; $('#tabs').after(g); }
   const b = $('#btnLive'); const on = store.live.on && LIVE.status !== 'off';
   if (b) { b.className = 'live-btn ' + (LIVE.status === 'on' ? 'on' : on ? 'wait' : ''); b.innerHTML = !on ? 'Join game' : `<span class="dot"></span>${LIVE.status === 'on' ? 'Live ' + esc(store.live.code) : 'Reconnecting…'}`; }
+  const tsb = $('#tabs [data-tab=share]'); if (tsb) { tsb.classList.toggle('hidden', !on && !store.share); tsb.innerHTML = 'GM Share' + (store.share && !store.share.seen ? ' <span class="badge">!</span>' : ''); }
   if (!on) { g.className = 'hidden'; g.innerHTML = ''; return; }
   const st = LIVE.state; const last = store.tableLog[0];
   g.className = 'gamebar' + (LIVE.myTurn ? ' myturn' : '');
