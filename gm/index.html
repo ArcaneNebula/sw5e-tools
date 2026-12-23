@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SW5e GM Tracker</title>
+<meta name="claude:search" content="A game master's tracker for the Star Wars 5e fan system: party roster, encounter builder with the SW5e bestiary, initiative and turn order, the active creature's actions with dice, combat rewards and loot, NPCs, shops and session notes. Dark sci-fi themed.">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0b0f17">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">SW5e <span>GM Tracker</span></div>
+  <div id="campaignName" class="campaign"></div>
+  <div class="topbtns">
+    <button id="btnPlayerView" title="Open a turn-order screen to show your players">Player view</button>
+    <button id="btnExport" title="Save the whole campaign as a file">Export</button>
+    <button id="btnImport" title="Load a campaign file or text">Import</button>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-tab="players">Players</button>
+  <button data-tab="battle">Battle</button>
+  <button data-tab="active">Active</button>
+  <button data-tab="rewards">Rewards</button>
+  <button data-tab="npcs">NPCs</button>
+  <button data-tab="shops">Shops</button>
+  <button data-tab="notes">Notes</button>
+  <button data-tab="library">Library</button>
+  <button data-tab="dice">Dice</button>
+  <button data-tab="calc">Calculator</button>
+  <button data-tab="rules">Rules</button>
+</nav>
+<main id="view"></main>
+<div id="modal" class="modal hidden"><div class="modal-box"><button class="modal-x" data-close>✕</button><div id="modalBody"></div></div></div>
+<div id="rollpop" class="rollpop hidden" role="dialog" aria-live="polite"></div>
+<div id="toast" class="toast hidden"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>window.SITE = {"key": "gm", "dataKey": "sw5e-gm-tracker-v1", "version": "2026.12.23", "notes": [{"v": "2026.12.23", "items": ["Hosted online: you get fixes automatically, no more zips", "Write initiative for players pop-up and a Calculator tab", "Works offline and can be installed like an app"]}], "exportBtn": "#btnExport"};</script>
+<script src="../site.js"></script>
+</body>
+</html>

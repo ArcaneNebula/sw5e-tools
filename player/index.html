@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SW5e Character Tracker</title>
+<meta name="claude:search" content="A character sheet and play tracker for the Star Wars 5e fan system. Players build a character, track hit points, force and tech points, powers, features and inventory, and see every action, bonus action and reaction they can use right now. Dark sci-fi themed, works on phones.">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0b0f17">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">SW5e <span>Tracker</span></div>
+  <select id="charSelect" aria-label="Character"></select>
+  <div class="topbtns">
+    <button id="btnNew" title="New character">+ New</button>
+    <button id="btnExport" title="Download this character as a file">Export</button>
+    <button id="btnImport" title="Load a character file or text">Import</button>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-tab="sheet" class="active">Sheet</button>
+  <button data-tab="actions">Actions</button>
+  <button data-tab="features">Features</button>
+  <button data-tab="powers">Powers</button>
+  <button data-tab="inventory">Inventory</button>
+  <button data-tab="description">Description</button>
+  <button data-tab="build">Build</button>
+  <button data-tab="levelup">Level Up</button>
+  <button data-tab="notes">Notes</button>
+  <button data-tab="library">Library</button>
+  <button data-tab="want">Want</button>
+  <button data-tab="dice">Dice</button>
+  <button data-tab="calc">Calculator</button>
+</nav>
+<main id="view"></main>
+<div id="modal" class="modal hidden"><div class="modal-box"><button class="modal-x" data-close>✕</button><div id="modalBody"></div></div></div>
+<div id="rollpop" class="rollpop hidden" role="dialog" aria-live="polite"></div>
+<div id="toast" class="toast hidden"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>window.SITE = {"key": "player", "dataKey": "sw5e-tracker-v1", "version": "2026.12.23", "notes": [{"v": "2026.12.23", "items": ["Hosted online: you get fixes automatically, no more zips", "Export all characters at once (Export \u2192 Export all)", "Works offline and can be installed like an app"]}], "exportBtn": "#btnExport"};</script>
+<script src="../site.js"></script>
+</body>
+</html>
