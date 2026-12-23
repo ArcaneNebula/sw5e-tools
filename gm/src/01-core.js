@@ -40,14 +40,14 @@ try { store = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { store
 function fresh() {
   return { v: 1, campaign: 'My Campaign', tab: 'players', players: [], npcs: [], shops: [], notes: [], encounters: [], history: [], lootTables: {},
     battle: newBattle(), reward: null, settings: { rollHp: false, skipDead: true, groupInit: false, hideEnemyHp: true, autoRecharge: true },
-    rarPrice: JSON.parse(JSON.stringify(DEF_RAR_PRICE)), creditDrop: DEF_CREDIT_DROP.map(x => [...x]), rollLog: [], col: {} };
+    rarPrice: JSON.parse(JSON.stringify(DEF_RAR_PRICE)), creditDrop: DEF_CREDIT_DROP.map(x => [...x]), rollLog: [], col: {}, live: { code: '', on: false, secret: false, showHp: false }, tableLog: [] };
 }
 function newBattle() { return { name: 'Battle', list: [], active: false, round: 1, cur: null, log: [] }; }
 if (!store || !Array.isArray(store.players)) store = fresh();
 (function migrate() { const f = fresh(); for (const k in f) if (store[k] === undefined) store[k] = f[k]; for (const k in f.settings) if (store.settings[k] === undefined) store.settings[k] = f.settings[k]; })();
 const IS_VIEW = /[?&]view=players/.test(location.search);
 let storageOk = true;
-const save = () => { if (IS_VIEW) return; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { if (storageOk) { storageOk = false; toast('This browser is not saving. Use Export to keep your campaign.'); } } };
+const save = () => { if (IS_VIEW) return; if (typeof liveAfterSave === 'function') liveAfterSave(); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { if (storageOk) { storageOk = false; toast('This browser is not saving. Use Export to keep your campaign.'); } } };
 const B = () => store.battle;
 const P = id => store.players.find(p => p.id === id);
 const M = id => D.monsters[id];
@@ -97,7 +97,7 @@ function rollDice(label, spec, o = {}) {
   const total = (res.reduce((a, r) => a + r.sign * r.v, 0) + (spec.mod || 0)) * (spec.mult || 1);
   const nat = d20i >= 0 && spec.dice.filter(d => d.s === 20).length === 1 ? res[d20i].v : null;
   const entry = { label, formula: fmtSpec(spec) + (o.adv ? (o.adv === 'adv' ? ' (adv)' : ' (dis)') : ''), total, rolls: res.map(r => r.v), nat, at: Date.now() };
-  store.rollLog.unshift(entry); store.rollLog = store.rollLog.slice(0, 50); save();
+  store.rollLog.unshift(entry); store.rollLog = store.rollLog.slice(0, 50); if (typeof liveRoll === 'function') liveRoll(entry); save();
   if (IS_VIEW) return total;
   const pop = $('#rollpop');
   const dieHtml = (r, i, dim) => `<div class="die d${r.s} ${dim ? 'dim' : ''}" data-ri="${dim ? 'x' : i}"><span class="dv">${r.v}</span><span class="ds">d${r.s}</span></div>`;

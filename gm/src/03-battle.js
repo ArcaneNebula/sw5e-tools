@@ -84,6 +84,7 @@ function applyHp(c, mode, amt) {
     if (c.kind === 'pc' && tgt.hp <= 0) toast(`${cName(c)} drops to 0 HP: death saving throws`);
   } else if (mode === 'heal') { tgt.hp = Math.min(+tgt[maxK] || 0, (+tgt.hp || 0) + amt); if (c.kind !== 'pc' && tgt.hp > 0) c.dead = false; blog(`${cName(c)} heals ${amt}.`); }
   else if (mode === 'temp') { tgt.temp = Math.max(+tgt.temp || 0, amt); blog(`${cName(c)} gains ${amt} temporary HP.`); }
+  if (c.kind === 'pc' && typeof livePushHp === 'function') livePushHp(tgt);
 }
 function encounterXp(list) {
   const mons = list.filter(c => c.kind === 'mon' && c.side === 'enemy');
@@ -137,7 +138,7 @@ function renderBattle() {
   <div class="battlegrid">
     <div>
       <div class="panel"><div class="row"><h3 style="margin:0">Turn order</h3><span class="spacer"></span>
-        <button class="small roll" data-act="rollenemyinit" ${b.list.some(c => c.kind !== 'pc') ? '' : 'disabled'}>🎲 Roll initiative for all enemies</button><button class="small primary" data-act="pcinit" ${b.list.some(c => c.kind === 'pc') ? '' : 'disabled'}>✎ Write initiative for players</button><button class="small" data-act="sortinit">Sort</button><button class="small" data-act="clearinit">Clear initiative</button></div>
+        <button class="small roll" data-act="rollenemyinit" ${b.list.some(c => c.kind !== 'pc') ? '' : 'disabled'}>🎲 Roll initiative for all enemies</button><button class="small primary" data-act="pcinit" ${b.list.some(c => c.kind === 'pc') ? '' : 'disabled'}>✎ Write initiative for players</button>${typeof liveOn === 'function' && liveOn() ? '<button class="small" data-act="liveaskinit">📡 Ask players for initiative</button>' : ''}<button class="small" data-act="sortinit">Sort</button><button class="small" data-act="clearinit">Clear initiative</button></div>
         <div class="olist">${b.list.map((c, i) => orderRow(c, i)).join('') || '<div class="empty">Nobody here yet. Use the panel on the right to add players and enemies.</div>'}</div>
       </div>
       ${b.log.length ? `<div class="panel" style="margin-top:12px">${colH('battlelog', 'Combat log', 'h3', 'section-h', `<span class="colcount">${b.log.length}</span>`)}<div class="log ${isCol('battlelog') ? 'hidden' : ''}">${b.log.slice(0, 60).map(l => `<div><span class="muted small">R${l.r}</span> ${esc(l.t)}</div>`).join('')}</div></div>` : ''}
@@ -147,6 +148,7 @@ function renderBattle() {
         <div class="row"><button class="primary" data-act="addallpcs" ${notIn.length ? '' : 'disabled'}>+ All players</button><button data-act="addmon">+ Enemy from library</button><button data-act="addnpcb" ${store.npcs.length ? '' : 'disabled'}>+ NPC</button><button data-act="addcustom">+ Custom</button></div>
         ${notIn.length ? `<div class="chips" style="margin-top:8px">${notIn.map(p => `<span class="chip" data-act="addpcbattle" data-id="${p.id}">+ ${esc(p.name)}</span>`).join('')}</div>` : ''}
       </div>
+      ${typeof liveOn === 'function' && liveOn() ? `<div class="panel" style="margin-top:12px">${colH('tablelog', 'Table rolls (live)', 'h3', 'section-h', `<span class="colcount">${store.tableLog.length}</span>`)}<div class="${isCol('tablelog') ? 'hidden' : ''}">${liveLogHtml(store.tableLog.slice(0, 15))}</div></div>` : ''}
       <div class="panel" style="margin-top:12px"><h3>Difficulty</h3>${difficultyMeter(b.list)}</div>
       <div class="panel" style="margin-top:12px">${colH('savedenc', 'Saved encounters', 'h3', 'section-h', `<span class="colcount">${store.encounters.length}</span>`)}
         <div class="${isCol('savedenc') ? 'hidden' : ''}">${store.encounters.map(e => `<div class="li"><div style="flex:1"><b>${esc(e.name)}</b><div class="small muted">${esc(e.mons.map(x => `${x.qty}× ${M(x.mid)?.n || '?'}`).join(', '))}</div></div><button class="small" data-act="loadenc" data-id="${e.id}">Load</button><button class="small danger" data-act="rmenc" data-id="${e.id}">✕</button></div>`).join('') || '<p class="muted small">Plan fights ahead of time: build the enemies here, then press Save as encounter.</p>'}</div></div>

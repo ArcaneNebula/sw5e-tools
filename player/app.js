@@ -61,7 +61,7 @@ let store;
 try { store = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { store = null; }
 if (!store || !Array.isArray(store.chars)) store = { chars: [], cur: null, tab: 'sheet' };
 let storageOk = true;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { if (storageOk) { storageOk = false; toast('This browser is not saving. Use Export to keep your character.'); } } };
+const save = () => { if (typeof liveAfterSave === 'function') liveAfterSave(); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { if (storageOk) { storageOk = false; toast('This browser is not saving. Use Export to keep your character.'); } } };
 const C = () => store.chars.find(c => c.id === store.cur);
 
 function newChar() {
@@ -919,7 +919,7 @@ function rollDice(label, spec, opts = {}) {
   const total = res.reduce((a, r) => a + r.sign * r.v, 0) + (spec.mod || 0);
   const nat = d20i >= 0 && spec.dice.filter(d => d.s === 20).length === 1 ? res[d20i].v : null;
   const entry = { label, formula: fmtSpec(spec) + (opts.adv ? (opts.adv === 'adv' ? ' (adv)' : ' (dis)') : ''), total, rolls: res.map(r => r.v), nat, at: Date.now() };
-  (store.rollLog ||= []).unshift(entry); store.rollLog = store.rollLog.slice(0, 40); save();
+  (store.rollLog ||= []).unshift(entry); store.rollLog = store.rollLog.slice(0, 40); if (typeof liveRoll === 'function') liveRoll(entry); save();
   const pop = $('#rollpop');
   const dieHtml = (r, i, dim) => `<div class="die d${r.s} ${dim ? 'dim' : ''}" data-ri="${dim ? 'x' : i}"><span class="dv">${r.v}</span><span class="ds">d${r.s}</span></div>`;
   const dice = res.map((r, i) => dieHtml(r, i)).join('') + (advPair ? dieHtml({ s: 20, v: advPair.keptOther ? advPair.orig : advPair.other }, 0, true) : '');
@@ -1616,4 +1616,101 @@ document.addEventListener('keydown', e => {
 });
 if (!store.cur && store.chars[0]) store.cur = store.chars[0].id;
 render();
+
+/* ---------------- LIVE GAME (join the GM's game) ---------------- */
+store.live ||= { code: '', on: false, charId: '' };
+store.tableLog ||= [];
+const LIVE = { status: 'off', detail: '', state: null, lastSent: '', timer: null, myTurn: false };
+const liveChar = () => store.chars.find(x => x.id === store.live.charId);
+const liveJoined = () => !!window.Net && Net.role === 'guest';
+function liveCharMsg() {
+  const c = liveChar(); if (!c) return null; const k = calc(c);
+  const main = [...c.classes].sort((a, b) => b.level - a.level)[0] || {};
+  return { id: c.id, name: c.name, player: c.player || '', species: c.species || '', cls: main.id || '', arch: main.arch || '', level: k.lvl, xp: +c.xp || 0,
+    ac: k.ac, hpMax: k.hpMax, hp: c.hp.cur ?? k.hpMax, temp: +c.hp.temp || 0, pp: k.passive, initB: k.init, credits: +c.credits || 0 };
+}
+function liveSendStats(force) {
+  if (!liveJoined() || Net.status !== 'on') return; const m = liveCharMsg(); if (!m) return;
+  const j = JSON.stringify(m); if (!force && j === LIVE.lastSent) return; LIVE.lastSent = j; Net.send({ t: 'stat', char: m });
+}
+function liveAfterSave() { if (!liveJoined()) return; clearTimeout(LIVE.timer); LIVE.timer = setTimeout(() => liveSendStats(), 300); }
+function liveRoll(entry) { if (!liveJoined() || Net.status !== 'on') return; Net.send({ t: 'roll', e: { label: entry.label, formula: entry.formula, total: entry.total, rolls: entry.rolls.slice(0, 40), nat: entry.nat } }); store.tableLog.unshift({ ...entry, who: liveChar()?.name || 'You', at: Date.now() }); store.tableLog = store.tableLog.slice(0, 100); drawGamebar(); }
+function liveJoin(code, charId) {
+  if (!window.Net || !Net.supported()) return toast('This browser can’t join a live game');
+  store.live = { code: String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''), on: true, charId }; LIVE.lastSent = ''; save();
+  Net.join(store.live.code, {
+    onStatus: (s, d) => { LIVE.status = s; LIVE.detail = d || ''; drawGamebar(); liveRefreshModal(); },
+    onOpen: () => { const m = liveCharMsg(); if (m) { LIVE.lastSent = JSON.stringify(m); Net.send({ t: 'hello', char: m }); } toast('Joined the game'); drawGamebar(); liveRefreshModal(); },
+    onData: liveData,
+  });
+  drawGamebar();
+}
+function liveLeave() { store.live.on = false; save(); window.Net && Net.close(); LIVE.state = null; LIVE.status = 'off'; drawGamebar(); }
+function liveData(m) {
+  if (m.t === 'welcome') { store.tableLog = (m.log || []).slice(0, 100); LIVE.campaign = m.campaign; save(); drawGamebar(); }
+  else if (m.t === 'state') {
+    const prev = LIVE.state; LIVE.state = m; const me = m.list.find(x => x.src === store.live.charId);
+    const mine = !!(m.active && me && m.cur === me.id);
+    if (mine && !(LIVE.myTurn && prev?.cur === m.cur && prev?.round === m.round)) { toast('It’s your turn!'); try { navigator.vibrate?.(200); } catch (e) { } }
+    LIVE.myTurn = mine; drawGamebar(); liveRefreshModal();
+  }
+  else if (m.t === 'sethp') { const c = liveChar(); if (!c) return; const k = calc(c); const before = c.hp.cur ?? k.hpMax; c.hp.cur = Math.max(0, Math.min(k.hpMax, +m.hp)); c.hp.temp = +m.temp || 0; LIVE.lastSent = JSON.stringify(liveCharMsg()); if (c.hp.cur !== before) toast(`GM: HP ${before} → ${c.hp.cur}`); commit(); }
+  else if (m.t === 'roll' && m.e) { store.tableLog.unshift(m.e); store.tableLog = store.tableLog.slice(0, 100); save(); toast(`${m.e.who}: ${m.e.label} = ${m.e.total}`); drawGamebar(); liveRefreshModal(); }
+  else if (m.t === 'askinit') liveInitPrompt();
+}
+function liveInitPrompt() {
+  const c = liveChar(); if (!c) return; const k = calc(c);
+  modal(`<div id="initAsk"><h2>Roll initiative</h2><p>The GM is asking <b>${esc(c.name)}</b> for initiative. Your bonus is <b>${sgn(k.init)}</b>.</p>
+    <div class="row"><button class="primary big roll" data-act="liveinitroll">🎲 Roll d20 ${sgn(k.init)}</button></div>
+    <p class="small muted" style="margin-top:14px">Rolled real dice? Type your total (with your bonus added):</p>
+    <div class="row"><input type="number" id="initTotal" style="width:100px;font-size:20px"><button data-act="liveinitsend">Send total</button></div></div>`);
+}
+function liveTurnList(st, compact) {
+  if (!st || !st.list.length) return compact ? '' : '<p class="muted small">The GM has no battle running.</p>';
+  return st.list.map(x => { const now = st.active && x.id === st.cur; const me = x.src && x.src === store.live.charId;
+    const hp = x.max ? (compact ? '' : `<span class="small">${x.hp}/${x.max}${x.temp ? ' +' + x.temp : ''}</span>`) : x.st ? `<span class="small muted">${esc(x.st)}</span>` : '';
+    return compact ? `<span class="gchip side-${x.side} ${now ? 'now' : ''} ${me ? 'me' : ''} ${x.down ? 'down' : ''}" title="${esc(x.name)}"><i>${x.init ?? '–'}</i>${esc(x.name)}</span>`
+      : `<div class="li gturn side-${x.side} ${now ? 'now' : ''} ${me ? 'me' : ''} ${x.down ? 'down' : ''}"><b class="gi">${x.init ?? '–'}</b><span style="flex:1"><b>${esc(x.name)}</b>${me ? ' <span class="tag">You</span>' : ''}${now ? ' <span class="tag action">Now</span>' : ''}${x.conds?.length ? `<br><span class="small muted">${esc(x.conds.join(', '))}</span>` : ''}</span>${hp}</div>`; }).join('');
+}
+function liveLogHtml(list) {
+  return list.length ? `<div class="tlog">${list.slice(0, 60).map(e => `<div class="tl"><span class="who ${e.who === 'GM' ? 'gm' : ''}">${esc(e.who)}</span><span class="lab">${esc(e.label)}<small>${esc(e.formula || '')} · [${(e.rolls || []).join(', ')}]</small></span><b class="${e.nat === 20 ? 'crit' : e.nat === 1 ? 'fumble' : ''}">${e.total}</b></div>`).join('')}</div>` : '<p class="muted small">No rolls yet.</p>';
+}
+function drawGamebar() {
+  let g = $('#gamebar'); if (!g) { g = document.createElement('div'); g.id = 'gamebar'; $('#tabs').after(g); }
+  const b = $('#btnLive'); const on = store.live.on && LIVE.status !== 'off';
+  if (b) { b.className = 'live-btn ' + (LIVE.status === 'on' ? 'on' : on ? 'wait' : ''); b.innerHTML = !on ? 'Join game' : `<span class="dot"></span>${LIVE.status === 'on' ? 'Live ' + esc(store.live.code) : 'Reconnecting…'}`; }
+  if (!on) { g.className = 'hidden'; g.innerHTML = ''; return; }
+  const st = LIVE.state; const last = store.tableLog[0];
+  g.className = 'gamebar' + (LIVE.myTurn ? ' myturn' : '');
+  g.innerHTML = `<button class="small" data-act="liveopen">${LIVE.status === 'on' ? '● Live' : '○ Reconnecting'} ${st?.active ? `· Round ${st.round}` : ''}</button>
+    ${LIVE.myTurn ? '<b class="yt">Your turn!</b>' : ''}<div class="gchips">${liveTurnList(st, true)}</div>
+    ${last ? `<span class="glast small" data-act="liveopen"><b>${esc(last.who)}</b> ${esc(last.label)} <b>${last.total}</b></span>` : ''}`;
+}
+function liveModal() {
+  const on = store.live.on && LIVE.status !== 'off'; const c = C();
+  modal(`<div id="liveModal"><h2>${on ? 'Live game' : 'Join a game'}</h2>
+    ${!on ? `<p>Ask your GM for the room code from their GM Tracker (Host game). Your HP goes to the GM live, and you’ll see the turn order and everyone’s rolls.</p>
+      <div class="formrow"><span>Room code</span><input id="joinCode" value="${esc(store.live.code || '')}" placeholder="e.g. KX7QP" style="text-transform:uppercase;font-size:20px;letter-spacing:.15em"></div>
+      <div class="formrow"><span>Play as</span><select id="joinChar">${store.chars.map(x => `<option value="${x.id}" ${x.id === (c?.id) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+      <div class="row"><span class="spacer"></span><button class="primary" data-act="livejoin" ${store.chars.length ? '' : 'disabled'}>Join</button></div>`
+    : `<div class="row"><span class="tag ${LIVE.status === 'on' ? 'action' : ''}">${LIVE.status === 'on' ? 'Connected' : esc(LIVE.detail || 'Reconnecting…')}</span><span>Room <b>${esc(store.live.code)}</b> as <b>${esc(liveChar()?.name || '?')}</b></span><span class="spacer"></span><button class="danger small" data-act="liveleave">Leave game</button></div>
+      <h3 style="margin-top:14px">Turn order${LIVE.state?.active ? ` · Round ${LIVE.state.round}` : ''}</h3><div class="list">${liveTurnList(LIVE.state, false)}</div>
+      <h3 style="margin-top:14px">Table rolls</h3>${liveLogHtml(store.tableLog)}`}</div>`);
+}
+function liveRefreshModal() { if ($('#liveModal') && !$('#modal').classList.contains('hidden')) liveModal(); }
+document.addEventListener('click', e => {
+  if (e.target.closest('#btnLive')) return liveModal();
+  const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act;
+  if (k === 'liveopen') liveModal();
+  else if (k === 'livejoin') { const code = $('#joinCode').value.trim(); if (!code) return toast('Type the room code'); liveJoin(code, $('#joinChar').value); liveModal(); }
+  else if (k === 'liveleave') { liveLeave(); closeModal(); }
+  else if (k === 'liveinitroll') { const c = liveChar(); const kk = calc(c); const v = rollDice(`${c.name} initiative`, { dice: [{ s: 20, sign: 1 }], mod: kk.init }, { adv: store.rollAdv || null }); const tot = v ?? store.rollLog[0]?.total; Net.send({ t: 'init', total: tot }); closeModal(); toast(`Sent initiative ${tot}`); }
+  else if (k === 'liveinitsend') { const v = $('#initTotal').value; if (v === '') return toast('Type your total'); Net.send({ t: 'init', total: +v }); closeModal(); toast(`Sent initiative ${v}`); }
+});
+(function liveBoot() {
+  const tb = $('#topbar .topbtns'); if (tb && !$('#btnLive')) { const b = document.createElement('button'); b.id = 'btnLive'; b.title = 'Join your GM’s live game'; tb.insertBefore(b, tb.firstChild); }
+  drawGamebar();
+  if (store.live.on && store.live.code && liveChar()) liveJoin(store.live.code, store.live.charId);
+})();
+
 })();

@@ -29,3 +29,9 @@ git clone https://github.com/sw5e-foundry/sw5e
 python3 player/tools/build_data.py sw5e/packs player/data.js
 python3 gm/tools/build_gm_data.py sw5e/packs gm/data.js
 ```
+
+## Live game
+
+`net.js` links a GM Tracker (host) with player trackers (guests) peer to peer over WebRTC, using PeerJS (vendored in `vendor/`, MIT) and the free PeerJS cloud server for matchmaking only. The GM presses Host game and shares the room code; players press Join game. Players send their HP, AC, level and rolls; the GM sends the turn order, initiative requests, HP changes and the shared roll log. Nothing is stored online.
+
+For local testing, run a PeerServer and add `?peer=127.0.0.1:9000` to both app URLs.
